@@ -50,7 +50,7 @@
   var ft = 0, inFocus = false, stage = A.stage;
   function enterFocus() {
     if (inFocus || !st.playing || !x.focus) return;
-    var pv = $("#pv"); if (document.querySelector(".pv-sheet:not([hidden])")) return;
+    var pv = $("#pv"); if (pv.classList.contains("open") || document.querySelector(".pv-sheet:not([hidden])")) return;   // never in the page / ruler view
     inFocus = true; stage.classList.add("focus"); document.documentElement.classList.add("in-focus");
     if (x.full && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
     setTimeout(A.rebuild, 30);
@@ -69,32 +69,45 @@
   document.addEventListener("keydown", function (e) { if (inFocus && e.key === "Escape") leaveFocus(); });
   document.addEventListener("fullscreenchange", function () { if (!document.fullscreenElement && inFocus && x.full) { leaveFocus(); } });
 
-  // ---- fullscreen button ----
-  on("#fs", "click", function () {
-    if (document.fullscreenElement) document.exitFullscreen(); else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () { S3.toast("Fullscreen is not allowed here", "error"); });
-    else S3.toast("Fullscreen is not supported in this browser", "error");
-  });
-
   // ---- contents and start page ----
+  function tocList() {
+    if (st.toc.length) return { list: st.toc, real: true };
+    var np = st.pages.length, out = [];
+    if (np > 1) { var step = Math.max(1, Math.ceil(np / 30)); for (var p = 0; p < np; p += step) out.push({ t: A.pageLabel() + " " + (p + 1), i: st.pages[p] || 0 }); }
+    return { list: out, real: false };
+  }
   function renderToc() {
     $("#pg-lbl").textContent = A.pageLabel().toLowerCase();
     var np = st.pages.length; $("#pg-n").max = np || 1; $("#pg-of").textContent = np ? "/ " + np : "";
     var box = $("#toc"); box.innerHTML = "";
-    var info = $("#toc-info");
-    if (!st.toc.length) { info.textContent = "No chapters found in this book. Use the page box above, or the bookmarks."; return; }
-    info.textContent = st.toc.length + " chapters and sections. Tap one to jump to it.";
-    st.toc.forEach(function (c) {
-      var b = document.createElement("button"); b.type = "button"; b.className = "toc-item"; b.dataset.i = c.i;
-      var t = document.createElement("span"); t.textContent = c.t; t.setAttribute("dir", "auto"); b.appendChild(t);
-      var sm = document.createElement("small"); sm.textContent = st.pages.length > 1 ? A.pageLabel() + " " + (A.pageIndex(c.i) + 1) : Math.round(c.i / Math.max(1, A.tk.n) * 100) + "%"; b.appendChild(sm);
+    var info = $("#toc-info"), T = tocList();
+    if (!T.list.length) { info.textContent = "No chapters found in this book. Use the page box above, or the bookmarks."; return; }
+    info.textContent = T.real ? T.list.length + " chapters and sections. Tap one to jump to it. The shaded part is what you have already read."
+      : "No chapter names found in this file, so the list shows pages with the first words. The shaded part is what you have already read.";
+    T.list.forEach(function (c, k) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "toc-item"; b.dataset.i = c.i; b.dataset.e = T.list[k + 1] ? T.list[k + 1].i : A.tk.n;
+      var rd = document.createElement("span"); rd.className = "rd"; b.appendChild(rd);
+      var tn = document.createElement("span"); tn.className = "tn";
+      var t = document.createElement("b"); t.textContent = (k + 1) + ". " + c.t; t.setAttribute("dir", "auto"); tn.appendChild(t);
+      var sn = document.createElement("small"); sn.textContent = st.orig.slice(c.i, c.i + 7).join(" ") + " …"; sn.setAttribute("dir", "auto"); tn.appendChild(sn);
+      b.appendChild(tn);
+      var sm = document.createElement("small"); sm.className = "pg"; sm.textContent = st.pages.length > 1 ? A.pageLabel() + " " + (A.pageIndex(c.i) + 1) : Math.round(c.i / Math.max(1, A.tk.n) * 100) + "%"; b.appendChild(sm);
       b.addEventListener("click", function () { A.pause(); A.tk.v = 0; A.seek(c.i); A.savePosSoon(); window.scrollTo({ top: 0, behavior: "smooth" }); });
       box.appendChild(b);
     });
-    markCur();
+    markCur(); shadeToc();
   }
+  function shadeToc() {
+    var mp = Math.max((st.doc && st.doc.maxPos) || 0, A.tk.on || 0);
+    Array.prototype.forEach.call(document.querySelectorAll(".toc-item"), function (b) {
+      var s0 = +b.dataset.i, e0 = +b.dataset.e, f = e0 > s0 ? Math.max(0, Math.min(1, (mp - s0) / (e0 - s0))) : 0;
+      b.firstChild.style.width = (f * 100).toFixed(0) + "%";
+    });
+  }
+  window.SRShadeToc = shadeToc;
   function markCur() {
     var c = A.chapterAt(Math.max(0, A.tk.on));
-    Array.prototype.forEach.call(document.querySelectorAll(".toc-item"), function (b) { b.classList.toggle("cur", !!c && +b.dataset.i === c.i); });
+    Array.prototype.forEach.call(document.querySelectorAll(".toc-item"), function (b) { b.classList.toggle("cur", !!c && +b.dataset.i === c.i); }); shadeToc();
   }
   document.addEventListener("sr:doc", renderToc);
   document.addEventListener("sr:chapter", markCur);

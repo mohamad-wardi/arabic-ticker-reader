@@ -12,8 +12,8 @@
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
   var sv = S3.store(KEY) || {};
   var st = { wpm: clamp(+sv.wpm || 250, 20, 1500), size: clamp(+sv.size || 52, 16, 220), marker: sv.marker !== false, rev: !!sv.rev,
-    tashkeel: sv.tashkeel !== false, slow: sv.slow !== false, font: sv.font || "", awake: sv.awake !== false, vrate: sv.vrate || "1", voice: sv.voice || "", calm: sv.calm !== false, pron: sv.pron || "", sleep: 0,
-    x: Object.assign({ mpos: 50, mw: 2, mop: 60, theme: "", mcolor: "", focus: false, focusSec: 3, full: false, stageH: 0, weight: 600, wsp: 0, tcolor: "", bright: 100, red: false, rewind: 3, ramp: 0, goal: 10 }, sv.x || {}), toc: [],
+    tashkeel: sv.tashkeel !== false, slow: sv.slow !== false, font: sv.font || "", awake: sv.awake !== false, vrate: sv.vrate || "1", voice: sv.voice || "", calm: (sv.x && sv.x.calmSet) ? sv.calm !== false : false, pron: sv.pron || "", sleep: 0,
+    x: Object.assign({ mpos: 50, mw: 2, mh: 100, letter: true, backSec: 10, mop: 60, theme: "", mcolor: "", focus: false, focusSec: 3, full: false, stageH: 0, weight: 600, wsp: 0, tcolor: "", bright: 100, red: false, rewind: 3, ramp: 0, goal: 10 }, sv.x || {}), toc: [],
     doc: null, orig: [], words: [], starts: [], paras: [], pages: [], mult: null, playing: false };
   function saveSettings() { S3.store(KEY, { wpm: st.wpm, size: st.size, marker: st.marker, rev: st.rev, tashkeel: st.tashkeel, slow: st.slow, font: st.font, awake: st.awake, vrate: st.vrate, voice: st.voice, calm: st.calm, pron: st.pron, x: st.x, doc: st.doc && st.doc.id || null }); }
 
@@ -83,6 +83,9 @@
       var t = line.trim(), n = t ? t.split(/\s+/).length : 0;
       if (n && prevBlank && n <= 10 && t.length <= 80 && (HEAD_AR.test(t) || HEAD_EN.test(t)) && !(n > 3 && /[.!؟?]$/.test(t))) {
         if (out.length < 400) out.push({ t: t.replace(/^#+\s*/, ""), i: idx });
+      } else if (n > 10 && prevBlank && /^(?:الباب|الفصل|باب|فصل|كتاب|الكتاب|المبحث|مبحث|Chapter)\s+\S+/i.test(t)) {
+        var ws = t.split(/\s+/).slice(0, 6).join(" ").replace(/[:،,.\-–]+$/, "");
+        if (out.length < 400) out.push({ t: ws, i: idx });
       }
       idx += n; prevBlank = !n;
     });
@@ -190,7 +193,7 @@
     x.mcolor ? r.setProperty("--mk", x.mcolor) : r.removeProperty("--mk");
     x.tcolor ? r.setProperty("--tk-color", x.tcolor) : r.removeProperty("--tk-color");
     r.setProperty("--tk-wt", x.weight);
-    r.setProperty("--mw", clamp(x.mw || 2, 1, 14) + "px"); r.setProperty("--mop", String(clamp(x.mop || 60, 10, 100) / 100));
+    r.setProperty("--mw", clamp(x.mw || 2, 1, 40) + "px"); r.setProperty("--mh", clamp(x.mh || 100, 20, 100) + "%"); r.setProperty("--mop", String(clamp(x.mop || 60, 10, 100) / 100));
     document.documentElement.classList.toggle("paper", x.theme === "paper");
     stage.style.height = x.stageH > 0 ? x.stageH + "px" : "";
     stage.classList.toggle("fixedh", x.stageH > 0);
@@ -406,7 +409,7 @@
   function pvIsPdf() { return !!(st.doc && st.doc.type === "PDF"); }
   function pvRender() {
     var r = pvRange(pvPage), d = st.doc, i; pvR0 = r[0]; pvFrom = -1; pvLn = -1;
-    $("#pv-title").textContent = (pageLabel() + " " + (pvPage + 1) + " / " + st.pages.length) + (d ? " · " + d.title : "");
+    var pch = chapterAt(Math.max(0, pvR0)); $("#pv-title").textContent = (pageLabel() + " " + (pvPage + 1) + " / " + st.pages.length) + (pch ? " · " + pch.t : (d ? " · " + d.title : ""));
     var bad = d && d.bad && d.bad.indexOf(pvPage) >= 0, bn = $("#pv-banner");
     bn.hidden = !bad; bn.textContent = bad ? "This page has broken letters. Tap Read page from image · هذه الصفحة بها حروف مشوهة، اضغط قراءة من الصورة" : "";
     $("#pv-ocr").hidden = !pvIsPdf(); $("#pv-mode").hidden = !pvIsPdf();
@@ -430,6 +433,13 @@
     }
     pvSync(cur, true);
   }
+  var pvTw = 0;
+  function pvScrollTo(y, instant) {
+    cancelAnimationFrame(pvTw); var y0 = pvBody.scrollTop, dy = y - y0;
+    if (instant || Math.abs(dy) < 2) { pvBody.scrollTop = y; return; }
+    var dur = Math.min(700, Math.max(280, Math.abs(dy) * 4)), t0 = performance.now();
+    (function step(t) { var k = Math.min(1, (t - t0) / dur); k = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; pvBody.scrollTop = y0 + dy * k; if (k < 1) pvTw = requestAnimationFrame(step); })(t0);
+  }
   function pvSync(i, force) {
     if (!pv.classList.contains("open")) return;
     var r = pvRange(pvPage);
@@ -445,7 +455,7 @@
     L.els.forEach(function (e) { e.classList.add("ln"); });
     pvBand.style.top = (L.top - 2) + "px"; pvBand.style.height = (L.h + 4) + "px";
     var want = L.top - pvBody.clientHeight * 0.4;
-    pvBody.scrollTo({ top: Math.max(0, want), behavior: force || st.wpm > 400 ? "auto" : "smooth" });
+    pvScrollTo(Math.max(0, want), !!force);
   }
   function calmReset() {
     clearTimeout(calmT); pv.classList.remove("calm");
@@ -641,7 +651,7 @@
   $("#restart").addEventListener("click", function () { tk.s = 0; tk.v = 0; update(); savePosSoon(); });
   $("#bm-add").addEventListener("click", addBookmark);
   $("#pv-open").addEventListener("click", pvOpen);
-  $("#calm").addEventListener("change", function () { st.calm = this.checked; saveSettings(); calmReset(); });
+  $("#calm").addEventListener("change", function () { st.calm = this.checked; st.x.calmSet = true; saveSettings(); calmReset(); });
   $("#pron").addEventListener("input", function () { st.pron = this.value; saveSettings(); });
   $("#sleep").addEventListener("change", function () {
     clearTimeout(sleepT); var m = +this.value; if (!m) { S3.toast("Sleep timer off"); return; }
