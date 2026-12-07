@@ -2,10 +2,10 @@
 (function () {
   "use strict";
   var A = window.SRApp, st = A.st, x = st.x, $ = function (q) { return document.querySelector(q); };
-  var DEF = { mpos: 50, mcolor: "", focus: false, focusSec: 3, full: false, stageH: 0, weight: 600, wsp: 0, tcolor: "", bright: 100, red: false, rewind: 3, ramp: 0, goal: 10 };
+  var DEF = { mpos: 50, mw: 2, mop: 60, theme: "", mcolor: "", focus: false, focusSec: 3, full: false, stageH: 0, weight: 600, wsp: 0, tcolor: "", bright: 100, red: false, rewind: 3, ramp: 0, goal: 10 };
 
   function sync() {
-    $("#o-mcolor").value = x.mcolor || "#4f7cff"; $("#o-mpos").value = x.mpos; $("#o-mpos-v").textContent = x.mpos + "%";
+    $("#o-mcolor").value = x.mcolor || "#4f7cff"; $("#o-mpos").value = x.mpos; $("#o-mw").value = x.mw; $("#o-mw-v").textContent = x.mw + " px"; $("#o-mop").value = x.mop; $("#o-mop-v").textContent = x.mop + "%"; $("#o-theme").value = x.theme || ""; $("#o-mpos-v").textContent = x.mpos + "%";
     $("#o-stageh").value = x.stageH; $("#o-stageh-v").textContent = x.stageH > 0 ? x.stageH + " px" : "auto";
     $("#o-weight").value = String(x.weight); $("#o-wsp").value = x.wsp; $("#o-wsp-v").textContent = x.wsp;
     $("#o-tcolor").value = x.tcolor || "#dddddd"; $("#o-bright").value = x.bright; $("#o-bright-v").textContent = x.bright + "%";
@@ -17,6 +17,19 @@
   on("#o-mcolor", "input", function () { x.mcolor = this.value; apply(); });
   on("#o-mcolor-r", "click", function () { x.mcolor = ""; sync(); apply(); });
   on("#o-mpos", "input", function () { x.mpos = +this.value; $("#o-mpos-v").textContent = x.mpos + "%"; A.look(); A.save(); A.seek(Math.max(0, A.tk.on)); });
+  on("#o-mw", "input", function () { x.mw = +this.value; $("#o-mw-v").textContent = x.mw + " px"; apply(); });
+  on("#o-mop", "input", function () { x.mop = +this.value; $("#o-mop-v").textContent = x.mop + "%"; apply(); });
+  on("#o-theme", "change", function () { x.theme = this.value; apply(); });
+  // drag handle on the strip: move the marker anywhere from 0 to 100%
+  (function () {
+    var stg = $("#stage"), knob = document.createElement("span"); knob.className = "sr-knob"; knob.setAttribute("aria-label", "Drag to move the marker"); stg.appendChild(knob);
+    var drag = false;
+    function mv(ev) { var r = stg.getBoundingClientRect(); x.mpos = Math.round(Math.max(0, Math.min(100, (ev.clientX - r.left) / r.width * 100))); $("#o-mpos").value = x.mpos; $("#o-mpos-v").textContent = x.mpos + "%"; A.look(); }
+    knob.addEventListener("pointerdown", function (ev) { drag = true; knob.setPointerCapture(ev.pointerId); ev.stopPropagation(); ev.preventDefault(); });
+    knob.addEventListener("pointermove", function (ev) { if (drag) { mv(ev); ev.stopPropagation(); } });
+    knob.addEventListener("pointerup", function (ev) { if (!drag) return; drag = false; ev.stopPropagation(); A.save(); A.seek(Math.max(0, A.tk.on)); });
+    knob.addEventListener("click", function (ev) { ev.stopPropagation(); });
+  })();
   on("#o-stageh", "input", function () { x.stageH = +this.value; $("#o-stageh-v").textContent = x.stageH > 0 ? x.stageH + " px" : "auto"; apply(true); });
   on("#o-weight", "change", function () { x.weight = +this.value; apply(true); });
   on("#o-wsp", "input", function () { x.wsp = +this.value; $("#o-wsp-v").textContent = x.wsp; apply(true); });

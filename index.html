@@ -126,13 +126,20 @@
     <div class="toc-list" id="toc"></div>
   </section>
 
-  <details class="card mt" id="opts">
+  <details class="card mt" id="opts" open>
     <summary><b>Display and reading options <bdi lang="ar" class="sr-ar-h">خيارات العرض والقراءة</bdi></b></summary>
     <div class="opt-grid">
-      <div class="field">Centre marker colour <bdi lang="ar" class="sr-sub">لون النقطة</bdi>
-        <span class="row"><input type="color" id="o-mcolor" value="#4f7cff"><button class="btn ghost small" id="o-mcolor-r">Default</button></span></div>
-      <label class="field">Centre marker position <bdi lang="ar" class="sr-sub">مكان النقطة</bdi>
-        <span class="row"><input type="range" id="o-mpos" min="10" max="90" step="1"><b class="mono" id="o-mpos-v">50%</b></span></label>
+      <div class="field wide"><b>Centre marker · النقطة</b> <bdi lang="ar" class="sr-sub">اختر اللون والمكان بحرية. اسحب الدائرة فوق الشريط لتحريكها</bdi></div>
+      <div class="field">Colour (any colour) <bdi lang="ar" class="sr-sub">لون النقطة</bdi>
+        <span class="row"><input type="color" id="o-mcolor" value="#4f7cff" style="width:64px;height:40px"><button class="btn ghost small" id="o-mcolor-r">Default</button></span></div>
+      <label class="field">Position, 0 to 100% <bdi lang="ar" class="sr-sub">المكان من ٠ إلى ١٠٠٪</bdi>
+        <span class="row"><input type="range" id="o-mpos" min="0" max="100" step="1"><b class="mono" id="o-mpos-v">50%</b></span></label>
+      <label class="field">Thickness <bdi lang="ar" class="sr-sub">السماكة</bdi>
+        <span class="row"><input type="range" id="o-mw" min="1" max="14" step="1"><b class="mono" id="o-mw-v">2 px</b></span></label>
+      <label class="field">Opacity <bdi lang="ar" class="sr-sub">الشفافية</bdi>
+        <span class="row"><input type="range" id="o-mop" min="10" max="100" step="5"><b class="mono" id="o-mop-v">60%</b></span></label>
+      <label class="field">Reading theme <bdi lang="ar" class="sr-sub">سمة القراءة</bdi>
+        <select id="o-theme"><option value="">Default · الافتراضي</option><option value="paper">Paper / sepia · ورقي</option></select></label>
       <label class="field">Strip height <bdi lang="ar" class="sr-sub">ارتفاع الشريط (0 = تلقائي)</bdi>
         <span class="row"><input type="range" id="o-stageh" min="0" max="500" step="10"><b class="mono" id="o-stageh-v">auto</b></span></label>
       <label class="field">Text weight <bdi lang="ar" class="sr-sub">سماكة الخط</bdi>

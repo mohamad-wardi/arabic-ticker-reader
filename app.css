@@ -9,7 +9,7 @@
 .sr-win { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; backface-visibility: hidden; font-size: var(--tk-size, 52px); }
 .sr-win .w { position: absolute; top: 50%; translate: 0 -50%; white-space: nowrap; font-weight: var(--tk-wt, 600); line-height: 1.6; color: var(--tk-color, var(--text)); font-family: var(--font); }
 .sr-win .w.on { color: var(--mk, var(--accent)); }
-.sr-marker { position: absolute; left: var(--mpos, 50%); top: 0; bottom: 0; width: 2px; background: var(--mk, var(--accent)); opacity: .6; transform: translateX(-1px); display: none; pointer-events: none; }
+.sr-marker { position: absolute; left: var(--mpos, 50%); top: 0; bottom: 0; width: var(--mw, 2px); background: var(--mk, var(--accent)); opacity: var(--mop, .6); transform: translateX(-50%); display: none; pointer-events: none; }
 .sr-stage.marker .sr-marker { display: block; }
 .sr-hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 20px; color: var(--text-3); pointer-events: none; }
 .sr-progress { height: 8px; border-radius: 99px; background: var(--surface-3); cursor: pointer; overflow: hidden; }
@@ -132,3 +132,16 @@
   .pv-bar { padding-block: 4px; }
   .pv-chrome { max-height: 90px; }
 }
+
+/* marker drag knob */
+.sr-knob { position: absolute; left: var(--mpos, 50%); top: 0; width: 34px; height: 24px; transform: translateX(-50%); display: none; touch-action: none; cursor: ew-resize; z-index: 3; }
+.sr-knob::after { content: ""; position: absolute; left: 50%; top: 2px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: var(--mk, var(--accent)); border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.4); }
+.sr-stage.marker .sr-knob { display: block; }
+.sr-stage.focus .sr-knob, .sr-stage.playing .sr-knob { display: none; }
+/* paper / sepia reading theme (strip, page view, whole page) */
+html.paper, html.paper[data-theme] { --bg: #f4ecd8; --surface-1: #f4ecd8; --surface-2: #efe3c6; --surface-3: #e3d3ad; --text: #3b2a1a; --text-2: #4a3622; --text-3: #7a6446; --line: #d6c49a; --accent: #8a4b14; --accent-soft: rgba(138,75,20,.18); color-scheme: light; }
+html.paper body { background: #f4ecd8; color: #3b2a1a; }
+html.paper .pv, html.paper .pv-body { background: #f4ecd8; color: #3b2a1a; }
+html.paper .pv-bar { background: #efe3c6; }
+html.paper .sr-stage { background: #f8f1de; }
+.opt-grid .field.wide { grid-column: 1 / -1; }

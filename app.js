@@ -13,7 +13,7 @@
   var sv = S3.store(KEY) || {};
   var st = { wpm: clamp(+sv.wpm || 250, 20, 1500), size: clamp(+sv.size || 52, 16, 220), marker: sv.marker !== false, rev: !!sv.rev,
     tashkeel: sv.tashkeel !== false, slow: sv.slow !== false, font: sv.font || "", awake: sv.awake !== false, vrate: sv.vrate || "1", voice: sv.voice || "", calm: sv.calm !== false, pron: sv.pron || "", sleep: 0,
-    x: Object.assign({ mpos: 50, mcolor: "", focus: false, focusSec: 3, full: false, stageH: 0, weight: 600, wsp: 0, tcolor: "", bright: 100, red: false, rewind: 3, ramp: 0, goal: 10 }, sv.x || {}), toc: [],
+    x: Object.assign({ mpos: 50, mw: 2, mop: 60, theme: "", mcolor: "", focus: false, focusSec: 3, full: false, stageH: 0, weight: 600, wsp: 0, tcolor: "", bright: 100, red: false, rewind: 3, ramp: 0, goal: 10 }, sv.x || {}), toc: [],
     doc: null, orig: [], words: [], starts: [], paras: [], pages: [], mult: null, playing: false };
   function saveSettings() { S3.store(KEY, { wpm: st.wpm, size: st.size, marker: st.marker, rev: st.rev, tashkeel: st.tashkeel, slow: st.slow, font: st.font, awake: st.awake, vrate: st.vrate, voice: st.voice, calm: st.calm, pron: st.pron, x: st.x, doc: st.doc && st.doc.id || null }); }
 
@@ -101,7 +101,7 @@
     a: 0, b: -1, wl: 0, wMin: 0, wMax: 0, left: false, right: false, on: -1, els: {} };
   var ctx = document.createElement("canvas").getContext("2d");
   function sw() { return stage.clientWidth || 360; }
-  function cx() { return sw() * clamp(st.x.mpos, 10, 90) / 100; }
+  function cx() { return sw() * clamp(st.x.mpos, 0, 100) / 100; }
   function X() { return (tk.d > 0 ? tk.s : sw() - tk.s) - (tk.n ? tk.c[0] : 0); }
   function start(i) { return tk.rtl ? tk.W - tk.pre[i] - tk.w[i] : tk.pre[i]; }
   function idxAt(p) {
@@ -186,10 +186,12 @@
   // ---------- look and feel (colours, strip size, brightness) ----------
   function look() {
     var x = st.x, r = document.documentElement.style;
-    r.setProperty("--mpos", clamp(x.mpos, 10, 90) + "%");
+    r.setProperty("--mpos", clamp(x.mpos, 0, 100) + "%");
     x.mcolor ? r.setProperty("--mk", x.mcolor) : r.removeProperty("--mk");
     x.tcolor ? r.setProperty("--tk-color", x.tcolor) : r.removeProperty("--tk-color");
     r.setProperty("--tk-wt", x.weight);
+    r.setProperty("--mw", clamp(x.mw || 2, 1, 14) + "px"); r.setProperty("--mop", String(clamp(x.mop || 60, 10, 100) / 100));
+    document.documentElement.classList.toggle("paper", x.theme === "paper");
     stage.style.height = x.stageH > 0 ? x.stageH + "px" : "";
     stage.classList.toggle("fixedh", x.stageH > 0);
     var dim = document.getElementById("dim"), red = document.getElementById("red");
