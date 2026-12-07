@@ -18,7 +18,7 @@ jobs:
       - name: Prepare web files
         run: |
           mkdir www
-          cp -r index.html app.js importer.js ocr.js annot.js extras.js app.css sw.js manifest.webmanifest icon-192.png icon-512.png fonts kit lang lib www/
+          cp -r index.html app.js importer.js ocr.js annot.js extras.js extras2.js app.css sw.js manifest.webmanifest icon-192.png icon-512.png fonts kit lang lib www/
       - name: Create Android project
         run: |
           npm init -y
