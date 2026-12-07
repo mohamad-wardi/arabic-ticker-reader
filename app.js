@@ -350,7 +350,7 @@
         if (r.type === "PDF") { await putFile(last.id, f); if (r.bad && r.bad.length) { last.bad = r.bad; await saveMeta(); S3.toast("Added: " + r.title + ". " + r.bad.length + " page(s) look broken. Open the page view and tap Read page from image.", "error"); } else S3.toast("Added: " + r.title); }
         else S3.toast("Added: " + r.title);
       } catch (e) {
-        if (e && e.noText && window.SROcr) { window.SROcr.offer(e.images && e.images.length ? e.images : f); setHint(st.words.length ? "" : EMPTY); S3.toast("This looks like a scan. Use the OCR section below.", "error"); continue; } S3.toast(f.name + ": " + (e && e.message || e), "error"); }
+        if (e && e.noText && window.SROcr) { setHint(st.words.length ? "" : EMPTY); if (e.isPdf || (e.images && e.images.length)) { window.SROcr.offer(e.images && e.images.length ? e.images : f); S3.toast("No text layer found, so this is a scan. OCR is ready: tap Start in the OCR card.", "error"); } else { S3.toast(f.name + ": no readable text found (" + (e.kind || "?") + ", " + (e.size || 0) + " bytes). Try another copy of the file, or paste the text.", "error"); } continue; } S3.toast(f.name + ": " + (e && e.message || e), "error"); }
     }
     if (!last) setHint(st.words.length ? "" : EMPTY);
   }

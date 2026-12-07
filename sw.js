@@ -1,7 +1,7 @@
 /* Offline support: every file of the app is saved on first visit, then served from the saved copy
    (and refreshed in the background when online). Your library lives in IndexedDB, not here. */
 "use strict";
-var CACHE = "sr-ticker-v12";
+var CACHE = "sr-ticker-v13";
 var FILES = ["./", "index.html", "app.js", "importer.js", "app.css", "manifest.webmanifest", "sw.js",
   "kit/kit.css", "kit/kit.js", "kit/icon.svg", "kit/fonts/InterVariable.woff2",
   "lib/pdf.min.mjs", "lib/pdf.worker.min.mjs", "ocr.js", "annot.js", "extras.js", "extras2.js", "extras3.js", "extras4.js", "icon-192.png", "icon-512.png",

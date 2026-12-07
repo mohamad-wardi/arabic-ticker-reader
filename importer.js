@@ -403,9 +403,42 @@
   }
   function badPages(pages) { var b = []; pages.forEach(function (p, i) { if (looksBroken(p) || (pages.nul && pages.nul.indexOf(i) >= 0)) b.push(i); }); return b; }
 
+  async function getBuf(file) {
+    var b = null;
+    try { b = await file.arrayBuffer(); } catch (e) {}
+    if (b && b.byteLength) return b;
+    try { b = await new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; r.readAsArrayBuffer(file); }); } catch (e) {}
+    if (b && b.byteLength) return b;
+    try { b = await new Response(file).arrayBuffer(); } catch (e) {}
+    return b || new ArrayBuffer(0);
+  }
+  // find the real type from the first bytes, so a missing or wrong extension (common on phones) does not matter
+  function sniff(buf) {
+    var u = new Uint8Array(buf), n = u.length;
+    function ascii(a, b) { var o = ""; for (var i = a; i < Math.min(b, n); i++) o += String.fromCharCode(u[i]); return o; }
+    var head = ascii(0, 1100);
+    if (head.indexOf("%PDF-") >= 0) return "pdf";
+    if (head.indexOf("{\\rtf") === 0) return "rtf";
+    if (/<FictionBook/i.test(ascii(0, 2000))) return "fb2";
+    if (ascii(60, 68) === "BOOKMOBI") return "mobi";
+    if (u[0] === 0x50 && u[1] === 0x4b) {
+      var h2 = ascii(0, 200), tail = ascii(Math.max(0, n - 70000), n);
+      if (h2.indexOf("application/epub+zip") >= 0) return "epub";
+      if (h2.indexOf("application/vnd.oasis.opendocument.text") >= 0) return "odt";
+      if (tail.indexOf("word/document.xml") >= 0 || h2.indexOf("word/") >= 0) return "docx";
+      if (tail.indexOf("META-INF/container.xml") >= 0) return "epub";
+      if (/\.(jpe?g|png|webp)/i.test(tail)) return "cbz";
+    }
+    if (u[0] === 0xff && u[1] === 0xd8) return "jpg";
+    if (u[0] === 0x89 && u[1] === 0x50) return "png";
+    return null;
+  }
   async function read(file, onProgress) {
     var name = file.name || "text", ext = (name.split(".").pop() || "").toLowerCase(), title = name.replace(/\.[^.]+$/, "");
-    var buf = await file.arrayBuffer(), text = "", type = ext.toUpperCase(), pages = null, outline = null;
+    var buf = await getBuf(file), text = "", pages = null, outline = null;
+    if (!buf.byteLength) { var e0 = new Error(name + ": the phone gave an empty file (0 bytes). Pick it from Files or Downloads on the phone, not from Recent, Drive or a chat app, and try again."); throw e0; }
+    var sn = sniff(buf); if (sn) ext = sn;
+    var type = ext.toUpperCase();
     if (ext === "pdf") { pages = await pdf(buf, onProgress, true); outline = pages.outline; text = pages.join("\n\n"); }
     else if (ext === "epub") { var e = await epub(buf); pages = e.pages; outline = e.outline; text = pages.join("\n\n"); if (e.title) title = e.title; }
     else if (ext === "fb2") { var f2 = await fb2(buf); pages = f2.pages; outline = f2.outline; text = pages.join("\n\n"); if (f2.title) title = f2.title; }
@@ -424,7 +457,7 @@
       if (head.indexOf(0) >= 0) throw new Error("This file type is not supported: ." + ext);
       text = tidy(utf8(buf)); type = ext ? ext.toUpperCase() : "TXT";
     }
-    if (!text || !text.trim()) { var er = new Error("No readable text found in this file (a scanned PDF is images, not text)."); er.noText = true; throw er; }
+    if (!text || !text.trim()) { var er = new Error("No readable text found in " + name + " (" + type + ", " + buf.byteLength + " bytes)."); er.noText = true; er.isPdf = ext === "pdf"; er.size = buf.byteLength; er.kind = type; throw er; }
     return { title: title, text: text, type: type, outline: outline, pages: pages && pages.length > 1 ? pages : null, bad: pages && ext === "pdf" ? badPages(pages) : null };
   }
   window.SRImport = { read: read, lib: lib, loadPdf: loadPdf, looksBroken: looksBroken };
