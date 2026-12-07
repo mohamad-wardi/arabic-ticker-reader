@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Speed Reader — RSVP Speed Reading, One Word at a Time (English &amp; Arabic) | S3eidat Tools</title>
+<title>شريط القراءة السريعة | Speed Reader Ticker</title>
 <meta name="description" content="Paste any text and read it one word at a time at 100–1000 words per minute. Focus-letter highlight, pauses at punctuation, chunks of 1–3 words, jump by sentence, keyboard controls, and Arabic right-to-left text. Free and private.">
 <meta property="og:title" content="Speed Reader — القراءة السريعة">
 <meta property="og:description" content="Read faster, one word at a time, in English or Arabic. Runs 100% in your browser.">
@@ -16,6 +16,7 @@
 <!--s3:seo-->
 <link rel="canonical" href="https://s3eidat.github.io/speed-reader/">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0d0f12">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="S3eidat Tools">
@@ -32,59 +33,203 @@
 <body data-tool="speed-reader">
 <main class="s3-main">
   <section class="s3-hero">
-    <h1>Speed Reader <span class="sr-ar-h" lang="ar" dir="rtl">القراءة السريعة</span></h1>
-    <p>Words flash one at a time in the same spot, with one letter in colour where your eye should land, so you read without moving your eyes. Works with English and Arabic.</p>
+    <h1>Speed Reader <span class="sr-ar-h" lang="ar" dir="rtl">شريط القراءة السريعة</span></h1>
+    <p>Your text scrolls past as a smooth ticker at the speed you choose. Import PDF, EPUB, Word and more; everything is saved on this device and works offline.</p>
   </section>
 
   <section class="card sr-reader">
-    <div class="sr-stage" id="stage" tabindex="0" aria-label="Reader. Space to play or pause, arrow keys to move by sentence." role="button">
-      <span class="sr-tick top" aria-hidden="true"></span>
-      <span class="sr-tick bottom" aria-hidden="true"></span>
-      <span class="sr-word" id="word" aria-live="off"></span>
+    <div class="sr-stage ticker-mode marker" id="stage" tabindex="0" aria-label="Reader. Space to play or pause." role="button">
+      <div class="sr-ticker" id="ticker"><div class="sr-track" id="track"><div class="sr-win" id="win"></div></div></div>
+      <span class="sr-marker" id="marker"></span>
+      <span class="sr-hint" id="hint"></span>
     </div>
-    <div class="sr-progress" id="bar" role="slider" tabindex="0" aria-label="Position in text" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="fill"></i></div>
+    <div class="sr-progress" id="bar" role="slider" tabindex="0" aria-label="Position in text (drag to move)" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="fill"></i></div>
     <div class="row between sr-meta">
       <span class="faint mono" id="pos">0 / 0</span>
+      <span class="faint sr-title" id="doc-title"></span>
       <span class="faint" id="left"></span>
     </div>
-    <p class="sr-context" id="context" dir="auto"></p>
+    <div class="row between sr-meta"><span class="faint" id="page">&nbsp;</span><span class="faint" id="tts-state"></span></div>
 
     <div class="row sr-controls">
+      <button class="btn icon" id="back-p" aria-label="Previous paragraph" title="Previous paragraph">⏮</button>
       <button class="btn icon" id="back" aria-label="Previous sentence" title="Previous sentence (←)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 9 12l10-8v16Z"/><path d="M5 19V5"/></svg></button>
       <button class="btn primary big sr-play" id="play" aria-label="Play"><svg class="i" id="play-i"><use href="#i-play"/></svg><span id="play-l">Play</span></button>
       <button class="btn icon" id="fwd" aria-label="Next sentence" title="Next sentence (→)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 4 10 8-10 8V4Z"/><path d="M19 5v14"/></svg></button>
+      <button class="btn icon" id="fwd-p" aria-label="Next paragraph" title="Next paragraph">⏭</button>
+    </div>
+    <div class="row sr-controls">
+      <button class="btn ghost small" id="bm-add">🔖 Bookmark · علامة</button>
+      <button class="btn ghost small" id="pv-open">📄 Page · الصفحة</button>
+      <button class="btn ghost small" id="tts">🔊 Listen · استماع</button>
       <button class="btn ghost small" id="restart" title="Back to the start (Home)"><svg class="i"><use href="#i-refresh"/></svg>Restart</button>
     </div>
 
     <div class="sr-settings">
-      <label class="field sr-wpm">Speed <span class="sr-sub" lang="ar">السرعة</span>
-        <span class="row"><input type="range" id="wpm" min="100" max="1000" step="10" value="300" aria-label="Words per minute"><b class="mono" id="wpm-v">300 wpm</b></span>
-      </label>
-      <div class="field">Words at a time <span class="sr-sub" lang="ar">كلمات في كل مرة</span>
-        <div class="seg" id="chunk" role="group" aria-label="Words at a time">
-          <button data-v="1" aria-pressed="true">1</button><button data-v="2" aria-pressed="false">2</button><button data-v="3" aria-pressed="false">3</button>
-        </div>
+      <div class="field sr-wpm">Speed <span class="sr-sub" lang="ar">السرعة</span>
+        <span class="row"><button class="btn icon" id="slower" aria-label="Slower" title="Slower (↓)">−</button>
+          <input type="range" id="wpm" min="20" max="1500" step="5" value="250" aria-label="Words per minute">
+          <button class="btn icon" id="faster" aria-label="Faster" title="Faster (↑)">+</button>
+          <b class="mono" id="wpm-v">250 wpm</b></span>
       </div>
-      <label class="check sr-pausechk"><input type="checkbox" id="pause" checked> <span>Pause at punctuation <bdi lang="ar" class="sr-sub">توقف عند علامات الترقيم</bdi></span></label>
+      <label class="field sr-wpm">Text size <span class="sr-sub" lang="ar">حجم الخط</span>
+        <span class="row"><input type="range" id="size" min="24" max="96" step="2" value="52" aria-label="Text size"><b class="mono" id="size-v">52</b></span>
+      </label>
+      <label class="field">Font <span class="sr-sub" lang="ar">الخط</span>
+        <select id="font" class="sr-select">
+          <option value="">Default · الافتراضي</option>
+          <option value="Amiri">Amiri · أميري (نسخ كلاسيكي)</option>
+          <option value="Noto Naskh Arabic">Noto Naskh · نسخ</option>
+          <option value="Cairo">Cairo · القاهرة (حديث)</option>
+          <option value="Georgia, 'Times New Roman', serif">Serif</option>
+          <option value="ui-monospace, Menlo, Consolas, monospace">Mono</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="marker-on" checked> <span>Centre marker <bdi lang="ar" class="sr-sub">نقطة الوسط</bdi></span></label>
+      <label class="check"><input type="checkbox" id="rev"> <span>Reverse direction <bdi lang="ar" class="sr-sub">عكس الاتجاه</bdi></span></label>
+      <label class="check"><input type="checkbox" id="tashkeel" checked> <span>Show tashkeel <bdi lang="ar" class="sr-sub">إظهار التشكيل</bdi></span></label>
+      <label class="check"><input type="checkbox" id="slow" checked> <span>Slow at punctuation and long words <bdi lang="ar" class="sr-sub">تباطؤ عند علامات الترقيم</bdi></span></label>
+      <label class="check"><input type="checkbox" id="night"> <span>Night mode <bdi lang="ar" class="sr-sub">الوضع الليلي</bdi></span></label>
+      <label class="check"><input type="checkbox" id="awake" checked> <span>Keep screen awake while reading <bdi lang="ar" class="sr-sub">إبقاء الشاشة مضاءة</bdi></span></label>
     </div>
-    <p class="faint sr-keys"><kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> sentence · <kbd>↑</kbd> <kbd>↓</kbd> speed · <kbd>Home</kbd> restart</p>
+    <div class="sr-settings">
+      <label class="field">Voice <span class="sr-sub" lang="ar">الصوت</span>
+        <select id="voice" class="sr-select"><option value="">Auto (by text language)</option></select>
+      </label>
+      <label class="field">Voice speed <span class="sr-sub" lang="ar">سرعة الصوت</span>
+        <select id="vrate" class="sr-select"><option value="0.7">0.7×</option><option value="0.85">0.85×</option><option value="1" selected>1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option></select>
+      </label>
+    </div>
+    <div class="sr-settings">
+      <label class="field">Sleep timer <span class="sr-sub" lang="ar">مؤقت النوم</span>
+        <select id="sleep" class="sr-select"><option value="0">Off</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select>
+      </label>
+      <label class="field" style="flex:1 1 280px">Pronunciation rules <span class="sr-sub" lang="ar">قواعد النطق (كلمة=كيف تُنطق)</span>
+        <textarea class="textarea" id="pron" rows="3" dir="auto" placeholder="word=how to say it&#10;الله=اللّٰه"></textarea>
+      </label>
+      <label class="check"><input type="checkbox" id="calm" checked> <span>Calm reading: hide buttons after a few seconds <bdi lang="ar" class="sr-sub">قراءة هادئة</bdi></span></label>
+    </div>
+    <p class="faint sr-keys"><kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> sentence · <kbd>↑</kbd> <kbd>↓</kbd> speed ±5 · <kbd>Home</kbd> restart</p>
+  </section>
+
+  <section class="card mt" id="ocr-card">
+    <h2>Scanned books and images (OCR) <bdi lang="ar" class="sr-ar-h">الكتب الممسوحة ضوئياً</bdi></h2>
+    <p class="faint">Turns a scanned PDF or page photos into text you can search, listen to and read in the ticker. Runs on the phone, offline. <b>Arabic is experimental: expect mistakes.</b> Keep this screen open while it works.</p>
+    <div class="sr-row2">
+      <label class="btn primary small">Choose scan (PDF / images) · اختر ملفاً<input id="ocr-file" type="file" multiple hidden accept="application/pdf,.pdf,image/*"></label>
+      <button class="btn ghost small" id="ocr-prep">Save OCR for offline use (~10 MB)</button>
+    </div>
+    <div id="ocr-form" hidden class="mt">
+      <div class="faint" id="ocr-name"></div>
+      <div class="sr-row2">
+        <label class="field">Language <select id="ocr-lang" class="sr-select"><option value="ara">عربي Arabic</option><option value="eng">English</option><option value="ara+eng">Arabic + English</option><option value="nor">Norsk</option><option value="nor+eng">Norsk + English</option></select></label>
+        <label class="field">From page <input class="input" id="ocr-a" type="number" min="1" value="1" style="width:90px"></label>
+        <label class="field">To page <input class="input" id="ocr-b" type="number" min="1" value="1" style="width:90px"></label>
+      </div>
+      <div class="sr-row2"><button class="btn primary small" id="ocr-go">Start · ابدأ</button><button class="btn ghost small" id="ocr-cancel">Cancel</button><button class="btn ghost small" id="ocr-txt" hidden>Save as .txt</button></div>
+      <div class="faint mt" id="ocr-prog"></div>
+    </div>
+  </section>
+
+  <section class="card mt">
+    <h2>Search in this book <small lang="ar">بحث في الكتاب</small></h2>
+    <div class="sr-search mt"><input class="input" id="q" type="search" dir="auto" placeholder="ابحث · Search"><button class="btn primary small" id="q-go">Search</button></div>
+    <div class="sr-list mt" id="q-res"></div>
+  </section>
+
+  <section class="card mt">
+    <h2>Bookmarks and notes <small lang="ar">العلامات والملاحظات</small></h2>
+    <div class="sr-list mt" id="marks"></div>
+    <div class="sr-row2"><button class="btn ghost small" id="notes-export">Export / share notes · تصدير</button><button class="btn ghost small" id="notes-copy">Copy all notes</button></div>
   </section>
 
   <section class="card mt">
     <div class="row between">
-      <h2>Your text <small lang="ar">النص</small></h2>
+      <h2>Library <small lang="ar">مكتبتي</small></h2>
+      <label class="btn primary small" id="open">Import files · استيراد<input id="files" type="file" multiple hidden accept=".pdf,.epub,.docx,.odt,.txt,.md,.html,.htm,.xhtml,.csv,text/*,application/pdf,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+    </div>
+    <p class="faint sr-formats">PDF · EPUB · DOCX · ODT · TXT · MD · HTML. Saved on this device only; the app works offline once opened.</p>
+    <div id="lib" class="sr-lib"></div>
+    <div class="sr-row2">
+      <button class="btn ghost small" id="backup">Back up library · نسخة احتياطية</button>
+      <label class="btn ghost small">Restore backup · استعادة<input id="restore" type="file" hidden accept=".json,application/json"></label>
+    </div>
+  </section>
+
+  <section class="card mt">
+    <h2>Stats <small lang="ar">إحصاءات</small></h2>
+    <div class="sr-stats mt" id="stats"></div>
+  </section>
+
+  <section class="card mt">
+    <div class="row between">
+      <h2>Paste text <small lang="ar">لصق نص</small></h2>
       <div class="row">
-        <button class="btn ghost small" id="s-en">English sample</button>
         <button class="btn ghost small" id="s-ar" lang="ar">نص عربي</button>
-        <label class="btn ghost small" id="open">Open .txt<input type="file" accept=".txt,text/plain,.md" hidden></label>
-        <button class="btn ghost small" id="clear" aria-label="Clear text"><svg class="i"><use href="#i-trash"/></svg></button>
+        <button class="btn ghost small" id="s-en">English sample</button>
       </div>
     </div>
     <label for="text" class="sr">Text to read</label>
-    <textarea class="textarea prose sr-text mt" id="text" dir="auto" placeholder="Paste an article, a chapter or your notes here · الصق النص هنا"></textarea>
-    <div class="stats mt" id="stats"></div>
+    <textarea class="textarea prose sr-text mt" id="text" dir="auto" placeholder="الصق النص هنا · Paste text here"></textarea>
+    <div class="sr-row2"><button class="btn primary small" id="addtext">Add to library and read · أضف واقرأ</button><button class="btn ghost small" id="clip">Paste from clipboard · لصق من الحافظة</button></div>
   </section>
 </main>
+
+<div class="pv" id="pv" role="dialog" aria-label="Book view" aria-modal="true">
+  <div class="pv-bar pv-top pv-chrome">
+    <button class="btn ghost small" id="pv-close">✕ Close · إغلاق</button>
+    <button class="btn ghost small" id="pv-prev" aria-label="Previous page">‹</button>
+    <span class="grow" id="pv-title"></span>
+    <button class="btn ghost small" id="pv-next" aria-label="Next page">›</button>
+    <button class="btn ghost small" id="pv-mode" hidden>🖼 Original page · الصفحة الأصلية</button>
+  </div>
+  <div id="pv-stagehost"></div>
+  <div class="pv-bar pv-mini pv-chrome">
+    <button class="btn icon" id="pv-bk" aria-label="Previous sentence">⏪</button>
+    <button class="btn primary small" id="pv-play">▶ Play</button>
+    <button class="btn icon" id="pv-fw" aria-label="Next sentence">⏩</button>
+    <button class="btn icon" id="pv-slower" aria-label="Slower">−</button>
+    <b class="mono" id="pv-wpm">250</b>
+    <button class="btn icon" id="pv-faster" aria-label="Faster">+</button>
+    <button class="btn ghost small" id="pv-ruler" aria-pressed="true">▭ Ruler · مسطرة</button>
+  </div>
+  <div id="pv-banner" class="pv-banner pv-chrome" hidden></div>
+  <div class="pv-body ruler" id="pv-body" dir="auto"></div>
+  <div class="pv-page" id="pv-page" hidden><div class="pv-wrap" id="pv-wrap"><canvas id="pv-cv"></canvas><canvas id="pv-ann"></canvas></div></div>
+  <div class="pv-bar pv-tools pv-chrome" id="pv-ttools">
+    <button class="btn ghost small" id="pv-from">▶ From here</button>
+    <button class="btn ghost small" id="pv-hl">🖍 Highlight</button>
+    <button class="btn ghost small" id="pv-copy">Copy</button>
+    <button class="btn ghost small" id="pv-save">Save note</button>
+    <button class="btn ghost small" id="pv-unhl">Remove highlight</button>
+    <button class="btn ghost small" id="pv-ocr" hidden>🔍 Read page from image · قراءة من الصورة</button>
+  </div>
+  <div class="pv-bar pv-atools pv-chrome" id="pv-atools" hidden>
+    <span class="pv-sw" id="pv-sw"></span>
+    <button class="btn ghost small" data-tool="pan">✋ Move</button>
+    <button class="btn ghost small" data-tool="hl">🖍 Marker</button>
+    <button class="btn ghost small" data-tool="ul">⎁ Underline</button>
+    <button class="btn ghost small" data-tool="pen">✏️ Pen</button>
+    <button class="btn ghost small" data-tool="note">🗒 Note</button>
+    <button class="btn ghost small" data-tool="sig">✍ Signature</button>
+    <button class="btn ghost small" data-tool="erase">🧽 Eraser</button>
+    <button class="btn ghost small" id="an-undo">↶ Undo</button>
+    <button class="btn ghost small" id="an-vis">👁 Hide / show</button>
+    <button class="btn ghost small" id="an-sigset">Draw my signature</button>
+  </div>
+  <div class="pv-sheet" id="pv-sheet" hidden>
+    <div class="pv-sheet-in">
+      <b id="sh-title"></b>
+      <canvas id="sig-cv" width="600" height="220" hidden></canvas>
+      <textarea class="textarea prose" id="sh-text" dir="auto" hidden></textarea>
+      <div class="sr-row2" id="sh-btns"></div>
+    </div>
+  </div>
+</div>
+<script src="lib/tess/tesseract.min.js"></script>
+<script src="importer.js"></script>
 <script src="app.js"></script>
+<script src="ocr.js"></script>
+<script src="annot.js"></script>
 </body>
 </html>
