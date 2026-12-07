@@ -4,3 +4,6 @@ A smooth scrolling ticker reader for Arabic (and English / Norwegian) text, buil
 
 Open the page in Chrome on the phone, then menu > Install app / Add to Home screen. After the first open it works offline.
 Library, bookmarks, notes, annotations and settings stay on the device. OCR is bundled (Arabic OCR is experimental).
+
+## Round 1 additions
+Marker colour/position, black-screen focus mode (opt-in), start from any page, contents list, ticker size/weight/spacing/colour/brightness, dim red night mode, landscape and fullscreen, rewind on pause, slow-start ramp, daily goal and streak, better PDF extraction, and extra formats: FB2, RTF, MOBI/AZW3 (no DRM), CBZ/images (OCR), SRT/VTT, MHTML, EPUB outline. Credit: S3eidat Speed Reader (MIT), see LICENSE.

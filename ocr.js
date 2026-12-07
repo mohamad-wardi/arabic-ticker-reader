@@ -49,7 +49,7 @@
     var ar = !/^(nor|eng)/.test($("#ocr-lang").value); setProg(""); $("#ocr-txt").hidden = true; form.hidden = false; $("#ocr-go").disabled = false;
     $("#ocr-card").scrollIntoView({ behavior: "smooth", block: "start" });
   }
-  window.SROcr = { offer: function (f) { return setFile([f]); } };
+  window.SROcr = { offer: function (f) { return setFile(Array.isArray(f) ? f : [f]); } };
   $("#ocr-file").addEventListener("change", function (e) { var fl = Array.prototype.slice.call(e.target.files); e.target.value = ""; if (fl.length) setFile(fl); });
   $("#ocr-cancel").addEventListener("click", function () { cancelled = true; if (!$("#ocr-go").disabled) form.hidden = true; });
   $("#ocr-go").addEventListener("click", async function () {

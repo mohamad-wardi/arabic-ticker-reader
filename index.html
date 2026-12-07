@@ -62,6 +62,7 @@
       <button class="btn ghost small" id="bm-add">🔖 Bookmark · علامة</button>
       <button class="btn ghost small" id="pv-open">📄 Page · الصفحة</button>
       <button class="btn ghost small" id="tts">🔊 Listen · استماع</button>
+      <button class="btn ghost small" id="fs">⛶ Fullscreen · ملء الشاشة</button>
       <button class="btn ghost small" id="restart" title="Back to the start (Home)"><svg class="i"><use href="#i-refresh"/></svg>Restart</button>
     </div>
 
@@ -73,7 +74,7 @@
           <b class="mono" id="wpm-v">250 wpm</b></span>
       </div>
       <label class="field sr-wpm">Text size <span class="sr-sub" lang="ar">حجم الخط</span>
-        <span class="row"><input type="range" id="size" min="24" max="96" step="2" value="52" aria-label="Text size"><b class="mono" id="size-v">52</b></span>
+        <span class="row"><input type="range" id="size" min="16" max="220" step="2" value="52" aria-label="Text size"><b class="mono" id="size-v">52</b></span>
       </label>
       <label class="field">Font <span class="sr-sub" lang="ar">الخط</span>
         <select id="font" class="sr-select">
@@ -112,6 +113,62 @@
     <p class="faint sr-keys"><kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> sentence · <kbd>↑</kbd> <kbd>↓</kbd> speed ±5 · <kbd>Home</kbd> restart</p>
   </section>
 
+  <section class="card mt" id="toc-card">
+    <h2>Contents and start point <bdi lang="ar" class="sr-ar-h">الفهرس ونقطة البداية</bdi></h2>
+    <div class="sr-row2">
+      <label class="field">Start from <span id="pg-lbl">page</span> <bdi lang="ar" class="sr-sub">ابدأ من صفحة</bdi>
+        <input class="input" id="pg-n" type="number" min="1" value="1" style="width:110px"></label>
+      <button class="btn primary small" id="pg-go">Go · اذهب</button>
+      <button class="btn primary small" id="pg-play">Go and play · اذهب واقرأ</button>
+      <span class="faint" id="pg-of"></span>
+    </div>
+    <p class="faint" id="toc-info"></p>
+    <div class="toc-list" id="toc"></div>
+  </section>
+
+  <details class="card mt" id="opts">
+    <summary><b>Display and reading options <bdi lang="ar" class="sr-ar-h">خيارات العرض والقراءة</bdi></b></summary>
+    <div class="opt-grid">
+      <div class="field">Centre marker colour <bdi lang="ar" class="sr-sub">لون النقطة</bdi>
+        <span class="row"><input type="color" id="o-mcolor" value="#4f7cff"><button class="btn ghost small" id="o-mcolor-r">Default</button></span></div>
+      <label class="field">Centre marker position <bdi lang="ar" class="sr-sub">مكان النقطة</bdi>
+        <span class="row"><input type="range" id="o-mpos" min="10" max="90" step="1"><b class="mono" id="o-mpos-v">50%</b></span></label>
+      <label class="field">Strip height <bdi lang="ar" class="sr-sub">ارتفاع الشريط (0 = تلقائي)</bdi>
+        <span class="row"><input type="range" id="o-stageh" min="0" max="500" step="10"><b class="mono" id="o-stageh-v">auto</b></span></label>
+      <label class="field">Text weight <bdi lang="ar" class="sr-sub">سماكة الخط</bdi>
+        <select class="sr-select" id="o-weight"><option value="400">Light · خفيف</option><option value="600">Medium · متوسط</option><option value="700">Bold · عريض</option><option value="800">Extra bold · عريض جداً</option></select></label>
+      <label class="field">Word spacing <bdi lang="ar" class="sr-sub">المسافة بين الكلمات</bdi>
+        <span class="row"><input type="range" id="o-wsp" min="0" max="100" step="5"><b class="mono" id="o-wsp-v">0</b></span></label>
+      <div class="field">Text colour <bdi lang="ar" class="sr-sub">لون النص</bdi>
+        <span class="row"><input type="color" id="o-tcolor" value="#dddddd"><button class="btn ghost small" id="o-tcolor-r">Default</button></span></div>
+      <label class="field">Brightness <bdi lang="ar" class="sr-sub">السطوع</bdi>
+        <span class="row"><input type="range" id="o-bright" min="20" max="100" step="5"><b class="mono" id="o-bright-v">100%</b></span></label>
+      <label class="check"><input type="checkbox" id="o-red"> <span>Dim red night mode <bdi lang="ar" class="sr-sub">وضع ليلي أحمر خافت</bdi></span></label>
+      <label class="check"><input type="checkbox" id="o-focus"> <span>Black screen while reading <bdi lang="ar" class="sr-sub">شاشة سوداء أثناء القراءة</bdi></span></label>
+      <label class="field">Hide everything after <bdi lang="ar" class="sr-sub">أخفِ كل شيء بعد</bdi>
+        <select class="sr-select" id="o-focussec"><option value="2">2 s</option><option value="3">3 s</option><option value="5">5 s</option><option value="8">8 s</option><option value="15">15 s</option></select></label>
+      <label class="check"><input type="checkbox" id="o-full"> <span>Also go fullscreen <bdi lang="ar" class="sr-sub">وملء الشاشة</bdi></span></label>
+      <label class="field">Rewind on pause <bdi lang="ar" class="sr-sub">الرجوع عند الإيقاف</bdi>
+        <select class="sr-select" id="o-rewind"><option value="0">Off</option><option value="2">2 words</option><option value="3">3 words</option><option value="5">5 words</option><option value="8">8 words</option><option value="15">15 words</option></select></label>
+      <label class="field">Slow start <bdi lang="ar" class="sr-sub">بداية تدريجية</bdi>
+        <select class="sr-select" id="o-ramp"><option value="0">Off</option><option value="5">5 s</option><option value="10">10 s</option><option value="20">20 s</option></select></label>
+      <label class="field">Daily goal (minutes) <bdi lang="ar" class="sr-sub">الهدف اليومي</bdi>
+        <input class="input" id="o-goal" type="number" min="1" max="600" style="width:110px"></label>
+    </div>
+    <div class="sr-row2"><button class="btn ghost small" id="o-reset">Reset these options · إعادة الضبط</button></div>
+  </details>
+
+  <section class="card mt" id="find-card">
+    <h2>Find books <bdi lang="ar" class="sr-ar-h">البحث عن كتب</bdi></h2>
+    <p class="faint">Search opens the site in your browser. Download the book there (EPUB, DOCX or PDF if the site offers it), then share it to this app or use Import files.</p>
+    <div class="sr-search"><input class="input" id="fb-q" type="search" dir="auto" placeholder="اسم الكتاب أو المؤلف · Book or author"></div>
+    <div class="sr-row2">
+      <a class="btn primary small" id="fb-turath" href="https://app.turath.io/" target="_blank" rel="noopener noreferrer">Turath · تراث</a>
+      <a class="btn ghost small" id="fb-shamela" href="https://shamela.ws/" target="_blank" rel="noopener noreferrer">Shamela · الشاملة</a>
+      <a class="btn ghost small" id="fb-gut" href="https://www.gutenberg.org/" target="_blank" rel="noopener noreferrer">Gutenberg</a>
+    </div>
+  </section>
+
   <section class="card mt" id="ocr-card">
     <h2>Scanned books and images (OCR) <bdi lang="ar" class="sr-ar-h">الكتب الممسوحة ضوئياً</bdi></h2>
     <p class="faint">Turns a scanned PDF or page photos into text you can search, listen to and read in the ticker. Runs on the phone, offline. <b>Arabic is experimental: expect mistakes.</b> Keep this screen open while it works.</p>
@@ -146,9 +203,9 @@
   <section class="card mt">
     <div class="row between">
       <h2>Library <small lang="ar">مكتبتي</small></h2>
-      <label class="btn primary small" id="open">Import files · استيراد<input id="files" type="file" multiple hidden accept=".pdf,.epub,.docx,.odt,.txt,.md,.html,.htm,.xhtml,.csv,text/*,application/pdf,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
+      <label class="btn primary small" id="open">Import files · استيراد<input id="files" type="file" multiple hidden accept=".pdf,.epub,.docx,.odt,.fb2,.rtf,.mobi,.azw,.azw3,.prc,.cbz,.srt,.vtt,.mhtml,.mht,image/*,.txt,.md,.html,.htm,.xhtml,.csv,text/*,application/pdf,application/epub+zip,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>
     </div>
-    <p class="faint sr-formats">PDF · EPUB · DOCX · ODT · TXT · MD · HTML. Saved on this device only; the app works offline once opened.</p>
+    <p class="faint sr-formats">PDF · EPUB · DOCX · ODT · FB2 · RTF · MOBI/AZW3 · TXT · MD · HTML · MHTML · SRT/VTT · CBZ and images (via OCR). Saved on this device only; the app works offline once opened.</p>
     <div id="lib" class="sr-lib"></div>
     <div class="sr-row2">
       <button class="btn ghost small" id="backup">Back up library · نسخة احتياطية</button>
@@ -231,5 +288,7 @@
 <script src="app.js"></script>
 <script src="ocr.js"></script>
 <script src="annot.js"></script>
+<script src="extras.js"></script>
+<div id="dim"></div><div id="red"></div>
 </body>
 </html>

@@ -11,10 +11,11 @@
 
   function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
   var sv = S3.store(KEY) || {};
-  var st = { wpm: clamp(+sv.wpm || 250, 20, 1500), size: clamp(+sv.size || 52, 24, 96), marker: sv.marker !== false, rev: !!sv.rev,
+  var st = { wpm: clamp(+sv.wpm || 250, 20, 1500), size: clamp(+sv.size || 52, 16, 220), marker: sv.marker !== false, rev: !!sv.rev,
     tashkeel: sv.tashkeel !== false, slow: sv.slow !== false, font: sv.font || "", awake: sv.awake !== false, vrate: sv.vrate || "1", voice: sv.voice || "", calm: sv.calm !== false, pron: sv.pron || "", sleep: 0,
+    x: Object.assign({ mpos: 50, mcolor: "", focus: false, focusSec: 3, full: false, stageH: 0, weight: 600, wsp: 0, tcolor: "", bright: 100, red: false, rewind: 3, ramp: 0, goal: 10 }, sv.x || {}), toc: [],
     doc: null, orig: [], words: [], starts: [], paras: [], pages: [], mult: null, playing: false };
-  function saveSettings() { S3.store(KEY, { wpm: st.wpm, size: st.size, marker: st.marker, rev: st.rev, tashkeel: st.tashkeel, slow: st.slow, font: st.font, awake: st.awake, vrate: st.vrate, voice: st.voice, calm: st.calm, pron: st.pron, doc: st.doc && st.doc.id || null }); }
+  function saveSettings() { S3.store(KEY, { wpm: st.wpm, size: st.size, marker: st.marker, rev: st.rev, tashkeel: st.tashkeel, slow: st.slow, font: st.font, awake: st.awake, vrate: st.vrate, voice: st.voice, calm: st.calm, pron: st.pron, x: st.x, doc: st.doc && st.doc.id || null }); }
 
   // ---------- library (IndexedDB) ----------
   var dbp = null;
@@ -73,6 +74,25 @@
     return lo;
   }
   function pageLabel() { var d = st.doc; return d && d.type === "PDF" ? "Page" : d && d.type === "EPUB" ? "Section" : "Part"; }
+  // ---------- contents (chapters) ----------
+  var HEAD_AR = /^(?:#+\s*)?(?:الفصل|الباب|الجزء|القسم|الكتاب|المبحث|المطلب|الدرس|المحاضرة|فصل|باب|مقدمة|المقدمة|تمهيد|خاتمة|الخاتمة|الفهرس|فهرس|تقديم|الإهداء|إهداء|تصدير|توطئة|مدخل|ملحق)(?=[\s:\-–.،]|$)/;
+  var HEAD_EN = /^(?:#+\s*)?(?:chapter|part|section|book|lesson|introduction|preface|foreword|prologue|epilogue|conclusion|contents|appendix|kapittel|innledning|forord|etterord|del)(?=[\s:\-–.\d]|$)/i;
+  function detectHeadings(text) {
+    var out = [], idx = 0, prevBlank = true;
+    String(text || "").split("\n").forEach(function (line) {
+      var t = line.trim(), n = t ? t.split(/\s+/).length : 0;
+      if (n && prevBlank && n <= 10 && t.length <= 80 && (HEAD_AR.test(t) || HEAD_EN.test(t)) && !(n > 3 && /[.!؟?]$/.test(t))) {
+        if (out.length < 400) out.push({ t: t.replace(/^#+\s*/, ""), i: idx });
+      }
+      idx += n; prevBlank = !n;
+    });
+    return out;
+  }
+  function chapterAt(i) {
+    var c = st.toc || [], lo = 0, hi = c.length - 1; if (!c.length || i < c[0].i) return null;
+    while (lo < hi) { var m = (lo + hi + 1) >> 1; if (c[m].i <= i) lo = m; else hi = m - 1; }
+    return c[lo];
+  }
   function snippet(i, n) { return st.orig.slice(i, i + (n || 8)).join(" "); }
 
   // ---------- ticker ----------
@@ -81,6 +101,7 @@
     a: 0, b: -1, wl: 0, wMin: 0, wMax: 0, left: false, right: false, on: -1, els: {} };
   var ctx = document.createElement("canvas").getContext("2d");
   function sw() { return stage.clientWidth || 360; }
+  function cx() { return sw() * clamp(st.x.mpos, 10, 90) / 100; }
   function X() { return (tk.d > 0 ? tk.s : sw() - tk.s) - (tk.n ? tk.c[0] : 0); }
   function start(i) { return tk.rtl ? tk.W - tk.pre[i] - tk.w[i] : tk.pre[i]; }
   function idxAt(p) {
@@ -102,7 +123,7 @@
     var probe = document.createElement("span"); probe.className = "w"; probe.textContent = "م"; win.appendChild(probe);
     var cs = getComputedStyle(probe); ctx.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily; ctx.direction = tk.rtl ? "rtl" : "ltr";
     win.removeChild(probe);
-    tk.sp = ctx.measureText(" ").width || st.size * 0.3;
+    tk.sp = (ctx.measureText(" ").width || st.size * 0.3) + st.size * clamp(st.x.wsp, 0, 100) / 100;
     tk.w = new Float64Array(n); tk.pre = new Float64Array(n); tk.c = new Float64Array(n);
     var acc = 0;
     for (var i = 0; i < n; i++) { var w = ctx.measureText(words[i]).width; tk.w[i] = w; tk.pre[i] = acc; acc += w + tk.sp; }
@@ -115,7 +136,7 @@
   function seekWord(i) {
     if (!tk.n) { tk.s = 0; update(); return; }
     if (i <= 0) tk.s = 0;
-    else { var x = sw() / 2 - tk.c[Math.min(i, tk.n - 1)]; tk.s = tk.d * ((x + tk.c[0]) - (tk.d > 0 ? 0 : sw())); }
+    else { var x = cx() - tk.c[Math.min(i, tk.n - 1)]; tk.s = tk.d * ((x + tk.c[0]) - (tk.d > 0 ? 0 : sw())); }
     tk.s = clamp(tk.s, 0, tk.L); update();
   }
   function ensureWin(p) {
@@ -144,7 +165,7 @@
   }
   function update() {
     if (!tk.n) { win.style.transform = "translate3d(0,0,0)"; meta(); return; }
-    var x = X(), p = sw() / 2 - x;
+    var x = X(), p = cx() - x;
     ensureWin(p);
     win.style.transform = "translate3d(" + (tk.wl + x).toFixed(2) + "px,0,0)";
     var i = tk.s <= 0 ? 0 : idxAt(p);
@@ -157,7 +178,23 @@
     $("#bar").setAttribute("aria-valuenow", String(Math.round(n ? i / n * 100 : 0)));
     var pxs = tk.avg * st.wpm / 60;
     $("#left").textContent = n && pxs ? fmtTime((tk.L - tk.s) / pxs * 1000) + " left" : "";
-    $("#page").textContent = n && st.pages.length ? pageLabel() + " " + (pageIndex(i) + 1) + " / " + st.pages.length : "\u00a0";
+    var ch = n ? chapterAt(i) : null;
+    $("#page").textContent = n && st.pages.length ? pageLabel() + " " + (pageIndex(i) + 1) + " / " + st.pages.length + (ch ? " · " + ch.t : "") : (ch ? ch.t : "\u00a0");
+    if (ch !== st.chap) { st.chap = ch; document.dispatchEvent(new CustomEvent("sr:chapter", { detail: ch })); }
+  }
+
+  // ---------- look and feel (colours, strip size, brightness) ----------
+  function look() {
+    var x = st.x, r = document.documentElement.style;
+    r.setProperty("--mpos", clamp(x.mpos, 10, 90) + "%");
+    x.mcolor ? r.setProperty("--mk", x.mcolor) : r.removeProperty("--mk");
+    x.tcolor ? r.setProperty("--tk-color", x.tcolor) : r.removeProperty("--tk-color");
+    r.setProperty("--tk-wt", x.weight);
+    stage.style.height = x.stageH > 0 ? x.stageH + "px" : "";
+    stage.classList.toggle("fixedh", x.stageH > 0);
+    var dim = document.getElementById("dim"), red = document.getElementById("red");
+    if (dim) dim.style.opacity = String((100 - clamp(x.bright, 20, 100)) / 100);
+    if (red) red.style.display = x.red ? "block" : "none";
   }
 
   // ---------- stats ----------
@@ -168,12 +205,19 @@
     var s = S3.store(STATS) || { days: {} }, d = s.days[today()] || { s: 0, w: 0 };
     d.s += acc.sec; d.w += acc.words; s.days[today()] = d; S3.store(STATS, s); acc.sec = 0; acc.words = 0; renderStats();
   }
+  function streakDays(s) {
+    var goal = Math.max(1, +st.x.goal || 10) * 60, n = 0, d = new Date();
+    function key(x) { return x.toISOString().slice(0, 10); }
+    if (!((s.days[key(d)] || {}).s >= goal)) d.setDate(d.getDate() - 1);
+    while ((s.days[key(d)] || {}).s >= goal) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
   function renderStats() {
     var s = S3.store(STATS) || { days: {} }, d = s.days[today()] || { s: 0, w: 0 }, tot = 0, tsec = 0, wk = 0, now = Date.now();
     Object.keys(s.days).forEach(function (k) { tot += s.days[k].w; tsec += s.days[k].s; if (now - Date.parse(k) < 7 * 864e5) wk += s.days[k].w; });
     var box = $("#stats"); box.innerHTML = "";
     [[Math.round(d.s / 60) + " min", "read today · اليوم"], [d.w.toLocaleString(), "words today"], [d.s > 20 ? Math.round(d.w / (d.s / 60)) + " wpm" : "—", "average speed today"],
-     [wk.toLocaleString(), "words, last 7 days"], [tot.toLocaleString(), "words, all time"], [tsec ? Math.round(tot / (tsec / 60)) + " wpm" : "—", "average speed, all time"]]
+     [Math.min(999, Math.round(d.s / 60)) + " / " + st.x.goal + " min", "daily goal · الهدف اليومي"], [streakDays(s) + " 🔥", "day streak · أيام متتالية"], [wk.toLocaleString(), "words, last 7 days"], [tot.toLocaleString(), "words, all time"], [tsec ? Math.round(tot / (tsec / 60)) + " wpm" : "—", "average speed, all time"]]
       .forEach(function (c) { box.appendChild(S3.h("div", {}, [S3.h("b", { text: c[0] }), S3.h("span", { text: c[1] })])); });
   }
 
@@ -185,7 +229,8 @@
   // ---------- motion loop ----------
   function loop(t) {
     var dt = tk.last ? Math.min(50, t - tk.last) : 16; tk.last = t;
-    var target = st.playing ? st.wpm * (st.slow && st.mult && tk.on >= 0 ? st.mult[tk.on] || 1 : 1) : 0;
+    var rampF = st.playing && st.x.ramp > 0 ? Math.min(1, 0.3 + 0.7 * (t - (st.rampT || t)) / (st.x.ramp * 1000)) : 1;
+    var target = st.playing ? rampF * st.wpm * (st.slow && st.mult && tk.on >= 0 ? st.mult[tk.on] || 1 : 1) : 0;
     tk.v += (target - tk.v) * (1 - Math.exp(-dt / (st.playing ? 220 : 160)));
     tk.s += tk.v / 60 * tk.avg * dt / 1000;
     if (st.playing) acc.sec += dt / 1000;
@@ -204,15 +249,15 @@
     if (!tk.n) { S3.toast("Import a file or paste text first", "error"); return; }
     stopSpeak();
     if (tk.s >= tk.L) { tk.s = 0; tk.v = 0; }
-    st.playing = true; setPlayUi(); wakeOn(); ensureRun();
+    st.playing = true; st.rampT = performance.now(); setPlayUi(); wakeOn(); ensureRun();
   }
   function pause() { st.playing = false; setPlayUi(); if (!tk.running) { savePos(); wakeOff(); } }
-  function toggle() { if (speaking) { stopSpeak(); return; } st.playing ? pause() : play(); }
+  function toggle() { if (speaking) { stopSpeak(); return; } if (st.playing) { pause(); var r = +st.x.rewind || 0; if (r > 0 && tk.on > 0) { tk.v = 0; seekWord(Math.max(0, tk.on - r)); } } else play(); }
   function setPlayUi() {
     $("#play-l").textContent = st.playing ? "Pause" : "Play"; $("#pv-play").textContent = st.playing ? "⏸ Pause" : "▶ Play";
     $("#play").setAttribute("aria-label", st.playing ? "Pause" : "Play");
     $("#play-i").innerHTML = '<use href="#i-' + (st.playing ? "pause" : "play") + '"/>';
-    stage.classList.toggle("playing", st.playing);
+    stage.classList.toggle("playing", st.playing); document.dispatchEvent(new CustomEvent("sr:play", { detail: st.playing }));
   }
   function jumpList(list, dir) {
     if (!tk.n || !list.length) return;
@@ -247,9 +292,10 @@
     var ps = meta && meta.pageStarts && meta.pageStarts.length > 1 ? meta.pageStarts : null;
     if (!ps) { ps = []; for (var i = 0; i < tkn.words.length; i += 250) ps.push(i); }
     st.pages = ps; prepWords();
+    st.toc = meta && meta.toc && meta.toc.length ? meta.toc : detectHeadings(text); st.chap = undefined;
     $("#doc-title").textContent = meta ? meta.title : "";
     setHint(st.words.length ? "" : EMPTY);
-    build(meta && meta.pos || 0); saveSettings(); renderLib(); renderMarks(); $("#q-res").innerHTML = "";
+    build(meta && meta.pos || 0); saveSettings(); renderLib(); renderMarks(); $("#q-res").innerHTML = ""; document.dispatchEvent(new CustomEvent("sr:doc"));
   }
   function openDoc(id) {
     return Promise.all([getAll(), getText(id)]).then(function (r) {
@@ -257,9 +303,13 @@
       if (!m || !t) return; openText(t.text, m);
     });
   }
-  function addDoc(title, text, type, pages) {
+  function addDoc(title, text, type, pages, outline) {
     var m = { id: uid(), title: title || "Untitled", type: type || "TXT", words: tokenize(text).words.length, pos: 0, added: Date.now(), opened: Date.now(), bm: [], hl: [], notes: [] };
     if (pages) { var acc2 = 0; m.pageStarts = pages.map(function (p) { var s0 = acc2; acc2 += tokenize(p).words.length; return s0; }); }
+    if (outline && outline.length && m.pageStarts) {
+      m.toc = outline.map(function (o) { return { t: o.t, i: m.pageStarts[Math.min(o.page, m.pageStarts.length - 1)] || 0, l: o.l || 0 }; }).filter(function (o) { return o.t; })
+        .sort(function (a, b) { return a.i - b.i; });
+    }
     return putDoc(m, text).then(function () { openText(text, m); return m; });
   }
   function renderLib() {
@@ -291,11 +341,11 @@
       try {
         setHint("Reading " + f.name + " …");
         var r = await window.SRImport.read(f, function (p, n) { setHint("Reading " + f.name + " … " + p + "/" + n); });
-        last = await addDoc(r.title, r.text, r.type, r.pages);
+        last = await addDoc(r.title, r.text, r.type, r.pages, r.outline);
         if (r.type === "PDF") { await putFile(last.id, f); if (r.bad && r.bad.length) { last.bad = r.bad; await saveMeta(); S3.toast("Added: " + r.title + ". " + r.bad.length + " page(s) look broken. Open the page view and tap Read page from image.", "error"); } else S3.toast("Added: " + r.title); }
         else S3.toast("Added: " + r.title);
       } catch (e) {
-        if (e && e.noText && window.SROcr) { window.SROcr.offer(f); setHint(st.words.length ? "" : EMPTY); S3.toast("This looks like a scan. Use the OCR section below.", "error"); continue; } S3.toast(f.name + ": " + (e && e.message || e), "error"); }
+        if (e && e.noText && window.SROcr) { window.SROcr.offer(e.images && e.images.length ? e.images : f); setHint(st.words.length ? "" : EMPTY); S3.toast("This looks like a scan. Use the OCR section below.", "error"); continue; } S3.toast(f.name + ": " + (e && e.message || e), "error"); }
     }
     if (!last) setHint(st.words.length ? "" : EMPTY);
   }
@@ -673,11 +723,11 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   if (window.speechSynthesis) { loadVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", loadVoices); }
 
-  window.SRApp = { st: st, tk: tk, getFile: getFile, putFile: putFile, putDoc: putDoc, saveMeta: saveMeta, addDoc: addDoc, copyText: copyText, pvRender: pvRender, pvRange: pvRange, getPage: function () { return pvPage; }, setPage: function (p) { pvPage = p; }, openText: openText, tokenize: tokenize, prepWords: prepWords, reopen: function () { return st.doc ? openDoc(st.doc.id) : null; }, calmReset: calmReset, getMode: function () { return pvMode; } };
+  window.SRApp = { look: look, rebuild: function () { rebuildHere(); }, seek: seekWord, play: play, pause: pause, toggle: toggle, save: saveSettings, stage: stage, pageIndex: pageIndex, pageLabel: pageLabel, setWpm: setWpm, renderStats: renderStats, chapterAt: chapterAt, savePosSoon: savePosSoon, st: st, tk: tk, getFile: getFile, putFile: putFile, putDoc: putDoc, saveMeta: saveMeta, addDoc: addDoc, copyText: copyText, pvRender: pvRender, pvRange: pvRange, getPage: function () { return pvPage; }, setPage: function (p) { pvPage = p; }, openText: openText, tokenize: tokenize, prepWords: prepWords, reopen: function () { return st.doc ? openDoc(st.doc.id) : null; }, calmReset: calmReset, getMode: function () { return pvMode; } };
   // ---------- start ----------
-  $("#size").value = st.size; $("#size-v").textContent = st.size; $("#marker-on").checked = st.marker; $("#rev").checked = st.rev;
+  $("#size").min = 16; $("#size").max = 220; $("#size").value = st.size; $("#size-v").textContent = st.size; $("#marker-on").checked = st.marker; $("#rev").checked = st.rev;
   $("#tashkeel").checked = st.tashkeel; $("#slow").checked = st.slow; $("#awake").checked = st.awake; $("#font").value = st.font; $("#vrate").value = st.vrate; $("#calm").checked = st.calm; $("#pron").value = st.pron;
-  stage.classList.toggle("marker", st.marker); setWpm(st.wpm); setPlayUi(); renderStats();
+  stage.classList.toggle("marker", st.marker); look(); setWpm(st.wpm); setPlayUi(); renderStats();
   getAll().then(function (docs) {
     var cur = docs.filter(function (d) { return d.id === sv.doc; })[0] || docs.sort(function (a, b) { return (b.opened || 0) - (a.opened || 0); })[0];
     if (cur) return openDoc(cur.id);
