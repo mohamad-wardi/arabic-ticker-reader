@@ -567,6 +567,7 @@
     sel.value = cur;
   }
   function textLang() {
+    if (st.x.vlang) return st.x.vlang;
     if (tk.rtl) return "ar";
     var s = st.orig.slice(Math.max(0, tk.on), Math.max(0, tk.on) + 300).join(" ").toLowerCase();
     return /[æøå]|(^|\s)(og|ikke|det|jeg|som|på|er|av|til)(\s|$)/.test(s) ? "nb" : "en";
@@ -735,7 +736,7 @@
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
   if (window.speechSynthesis) { loadVoices(); speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", loadVoices); }
 
-  window.SRApp = { look: look, rebuild: function () { rebuildHere(); }, seek: seekWord, play: play, pause: pause, toggle: toggle, save: saveSettings, stage: stage, pageIndex: pageIndex, pageLabel: pageLabel, setWpm: setWpm, renderStats: renderStats, chapterAt: chapterAt, savePosSoon: savePosSoon, st: st, tk: tk, getFile: getFile, putFile: putFile, putDoc: putDoc, saveMeta: saveMeta, addDoc: addDoc, copyText: copyText, pvRender: pvRender, pvRange: pvRange, getPage: function () { return pvPage; }, setPage: function (p) { pvPage = p; }, openText: openText, tokenize: tokenize, prepWords: prepWords, reopen: function () { return st.doc ? openDoc(st.doc.id) : null; }, calmReset: calmReset, getMode: function () { return pvMode; } };
+  window.SRApp = { getAll: getAll, getText: getText, openDoc: openDoc, statsKey: STATS, look: look, rebuild: function () { rebuildHere(); }, seek: seekWord, play: play, pause: pause, toggle: toggle, save: saveSettings, stage: stage, pageIndex: pageIndex, pageLabel: pageLabel, setWpm: setWpm, renderStats: renderStats, chapterAt: chapterAt, savePosSoon: savePosSoon, st: st, tk: tk, getFile: getFile, putFile: putFile, putDoc: putDoc, saveMeta: saveMeta, addDoc: addDoc, copyText: copyText, pvRender: pvRender, pvRange: pvRange, getPage: function () { return pvPage; }, setPage: function (p) { pvPage = p; }, openText: openText, tokenize: tokenize, prepWords: prepWords, reopen: function () { return st.doc ? openDoc(st.doc.id) : null; }, calmReset: calmReset, getMode: function () { return pvMode; } };
   // ---------- start ----------
   $("#size").min = 16; $("#size").max = 220; $("#size").value = st.size; $("#size-v").textContent = st.size; $("#marker-on").checked = st.marker; $("#rev").checked = st.rev;
   $("#tashkeel").checked = st.tashkeel; $("#slow").checked = st.slow; $("#awake").checked = st.awake; $("#font").value = st.font; $("#vrate").value = st.vrate; $("#calm").checked = st.calm; $("#pron").value = st.pron;

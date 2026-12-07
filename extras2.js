@@ -83,7 +83,7 @@
 
   // ---------- long press on a word in page view ----------
   var pop = document.createElement("div"); pop.id = "wordpop"; pop.hidden = true;
-  pop.innerHTML = '<button id="wp-copy">Copy · نسخ</button><button id="wp-look">Look up · معنى</button><button id="wp-hl">Highlight · تظليل</button><button id="wp-unhl">Remove highlight · إزالة</button>';
+  pop.innerHTML = '<button id="wp-copy">Copy · نسخ</button><button id="wp-look">Look up · معنى</button><button id="wp-hl">Highlight · تظليل</button><button id="wp-unhl">Remove highlight · إزالة</button><button id="wp-save">Save word · حفظ الكلمة</button><button id="wp-tr">Translate NO→AR · ترجمة</button>';
   document.body.appendChild(pop);
   var tgt = null, timer = 0, sx = 0, sy = 0;
   var body = $("#pv-body");
@@ -109,6 +109,7 @@
     if (add) st.doc.hl.push({ a: i, b: i }); else st.doc.hl = st.doc.hl.filter(function (h) { return h.b < i || h.a > i; });
     pop.hidden = true; A.saveMeta().then(function () { var k = body.scrollTop; A.pvRender(); body.scrollTop = k; });
   }
+  window.SRPopTarget = function () { return tgt; }; window.SRPopWord = wordText;
   $("#wp-hl").addEventListener("click", function () { hlWord(true); });
   $("#wp-unhl").addEventListener("click", function () { hlWord(false); });
 })();
