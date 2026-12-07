@@ -52,8 +52,8 @@
   document.addEventListener("click", function (e) { if (e.target && e.target.id === "o-reset") setTimeout(function () { Object.keys(DEF).forEach(function (k) { x[k] = DEF[k]; }); sync(); }, 0); });
 
   // ---------- 5. colour only the letter under the marker ----------
-  var ov = document.createElement("span"); ov.id = "ltr-ov"; A.stage.appendChild(ov); var ovFor = null;
-  function clearLetter() { ov.style.display = "none"; ovFor = null; }
+  var ov = document.createElement("span"); ov.id = "ltr-ov"; A.stage.appendChild(ov); var ovFor = null, ovFor2 = null, ovA = null, ovB = null, ovT = 0;
+  function clearLetter() { ov.style.display = "none"; ovFor = null; ovA = null; }
   function paintLetter() {
     if (!x.letter || !st.marker) { clearLetter(); return; }
     var el = A.tk.els[A.tk.on]; if (!el) { clearLetter(); return; }
@@ -73,7 +73,13 @@
       ov.style.fontSize = cs.fontSize; ov.style.fontWeight = cs.fontWeight; ov.style.fontFamily = cs.fontFamily; ov.style.lineHeight = cs.lineHeight; ov.style.letterSpacing = cs.letterSpacing; ov.style.wordSpacing = cs.wordSpacing; ovFor = el;
     }
     ov.style.display = "block"; ov.style.left = (r.left - stg.left) + "px"; ov.style.top = (r.top - stg.top) + "px"; ov.style.width = r.width + "px"; ov.style.height = r.height + "px";
-    ov.style.clipPath = "inset(0 " + Math.max(0, r.right - b0).toFixed(1) + "px 0 " + Math.max(0, a0 - r.left).toFixed(1) + "px)";
+    // soft window around the letter: the colour is the glyph itself (exact outline of the font), with feathered edges that glide
+    var now = performance.now(), dt = Math.min(64, now - (ovT || now)); ovT = now;
+    if (ovA === null || ovFor2 !== el) { ovA = a0; ovB = b0; ovFor2 = el; } else { var k = 1 - Math.exp(-dt / 45); ovA += (a0 - ovA) * k; ovB += (b0 - ovB) * k; }
+    var A0 = ovA - r.left, B0 = ovB - r.left, f = Math.min(5, Math.max(1.5, (B0 - A0) * 0.22)), s1 = A0 - f, s2 = A0 + f, s3 = B0 - f, s4 = B0 + f;
+    if (s3 < s2) { var mid = (A0 + B0) / 2; s2 = s3 = mid; }
+    var g = "linear-gradient(90deg, transparent " + s1.toFixed(2) + "px, #000 " + s2.toFixed(2) + "px, #000 " + s3.toFixed(2) + "px, transparent " + s4.toFixed(2) + "px)";
+    ov.style.webkitMaskImage = g; ov.style.maskImage = g; ov.style.clipPath = "none";
   }
   (function raf() { paintLetter(); requestAnimationFrame(raf); })();
 

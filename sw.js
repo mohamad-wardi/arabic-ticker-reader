@@ -1,12 +1,12 @@
 /* Offline support: every file of the app is saved on first visit, then served from the saved copy
    (and refreshed in the background when online). Your library lives in IndexedDB, not here. */
 "use strict";
-var CACHE = "sr-ticker-v13";
+var CACHE = "sr-ticker-v14";
 var FILES = ["./", "index.html", "app.js", "importer.js", "app.css", "manifest.webmanifest", "sw.js",
   "kit/kit.css", "kit/kit.js", "kit/icon.svg", "kit/fonts/InterVariable.woff2",
-  "lib/pdf.min.mjs", "lib/pdf.worker.min.mjs", "ocr.js", "annot.js", "extras.js", "extras2.js", "extras3.js", "extras4.js", "icon-192.png", "icon-512.png",
+  "lib/pdf.min.mjs", "lib/pdf.worker.min.mjs", "ocr.js", "annot.js", "extras.js", "extras2.js", "extras3.js", "extras4.js", "extras5.js", "icon-192.png", "icon-512.png",
   "fonts/amiri-arabic-400-normal.woff2", "fonts/amiri-arabic-700-normal.woff2", "fonts/noto-naskh-arabic-arabic-400-normal.woff2",
-  "fonts/noto-naskh-arabic-arabic-700-normal.woff2", "fonts/cairo-arabic-400-normal.woff2", "fonts/cairo-arabic-700-normal.woff2"];
+  "fonts/noto-naskh-arabic-arabic-700-normal.woff2", "fonts/cairo-arabic-400-normal.woff2", "fonts/cairo-arabic-700-normal.woff2", "fonts/scheherazade-new-arabic-400-normal.woff2", "fonts/scheherazade-new-arabic-700-normal.woff2", "fonts/lateef-arabic-400-normal.woff2", "fonts/lateef-arabic-700-normal.woff2", "fonts/tajawal-arabic-400-normal.woff2", "fonts/tajawal-arabic-700-normal.woff2", "fonts/almarai-arabic-400-normal.woff2", "fonts/almarai-arabic-700-normal.woff2", "fonts/noto-kufi-arabic-arabic-400-normal.woff2", "fonts/noto-kufi-arabic-arabic-700-normal.woff2", "fonts/reem-kufi-arabic-400-normal.woff2", "fonts/reem-kufi-arabic-700-normal.woff2", "fonts/harmattan-arabic-400-normal.woff2", "fonts/harmattan-arabic-700-normal.woff2", "fonts/markazi-text-arabic-400-normal.woff2", "fonts/markazi-text-arabic-700-normal.woff2"];
 var OCR = ["lib/tess/tesseract.min.js", "lib/tess/worker.min.js", "lib/tess/tesseract-core-simd-lstm.wasm.js", "lib/tess/tesseract-core-lstm.wasm.js",
   "lang/ara.traineddata", "lang/eng.traineddata", "lang/nor.traineddata"];
 self.addEventListener("install", function (e) {
